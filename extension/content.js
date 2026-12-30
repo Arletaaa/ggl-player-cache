@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const mobile = () => !!(navigator.userAgentData?.mobile || navigator.connection?.saveData ||
+    navigator.connection?.type === 'cellular' || matchMedia('(pointer: coarse) and (hover: none)').matches);
   const Hls = globalThis.Hls;
   const CSS = globalThis.__BUFFER_ROOM_CSS || '';
   const LOCAL_PLAYLIST_URL = 'https://buffer.local/playlist.m3u8';
@@ -321,22 +323,22 @@
     } catch { onPageHide(); }
   }
 
-  function setupHls() {
+  function setupHls({ saving, position }) {
     const Loader = createBufferRoomLoader();
     const hls = new Hls({
       loader: Loader,
       enableWorker: false,
       lowLatencyMode: false,
-      backBufferLength: 60,
-      maxBufferLength: 30,
-      maxMaxBufferLength: 90,
+      backBufferLength: saving ? 15 : 60,
+      maxBufferLength: saving ? 12 : 30,
+      maxMaxBufferLength: saving ? 30 : 90,
       manifestLoadingTimeOut: 20_000,
       manifestLoadingMaxRetry: 1,
       levelLoadingMaxRetry: 1,
       fragLoadingMaxRetry: 6,
       fragLoadingRetryDelay: 500,
       fragLoadingMaxRetryTimeout: 9_000,
-      startPosition: 0,
+      startPosition: position || 0,
     });
     state.hls = hls;
     hls.on(Hls.Events.MEDIA_ATTACHED, () => {
@@ -375,14 +377,31 @@
       };
       showFatal(`播放流加载失败：${labels[data.type] || '未知错误'}（${data.details || '无详情'}）。`);
     });
-    hls.attachMedia(state.video);
+    const video = state.video;
+    video.addEventListener('loadeddata', () => {
+      if (video.paused && !video.seeking) hls.pauseBuffering();
+    }, {once:true});
+    video.addEventListener('play', () => {
+      hls.resumeBuffering();
+      poll();
+    });
+    video.addEventListener('pause', () => {
+      if (!video.seeking) hls.pauseBuffering();
+      poll();
+    });
+    video.addEventListener('seeking', () => hls.resumeBuffering());
+    video.addEventListener('seeked', () => {
+      if (video.paused) hls.pauseBuffering();
+      poll();
+    });
+    hls.attachMedia(video);
   }
 
   async function recoverSession() {
     if (state.recovering || state.fatal || !state.source) return;
     state.recovering = true;
     try {
-      const response = await sendMessage({ type: 'resolve', ...state.source });
+      const response = await sendMessage({ type: 'resolve', mobile: mobile(), ...state.source });
       if (response?.ok) {
         state.streamId = response.stream.id;
         state.clientPlaylist = response.playlist;
@@ -404,7 +423,9 @@
     ensureMounted();
     try {
       const time = state.video && Number.isFinite(state.video.currentTime) ? state.video.currentTime : 0;
-      const response = await sendMessage({ type: 'status', id: state.streamId, time });
+      const response = await sendMessage({ type: 'status', id: state.streamId, time,
+        mobile: mobile(), paused: state.video.paused, played: state.video.played.length > 0 });
+      if (response?.lowSpace) return showFatal('缓存空间不足，切换到原播放器');
       if (response?.code === 'STREAM_NOT_FOUND') await recoverSession();
     } catch { /* Retry on the next poll. */ }
   }
@@ -443,6 +464,8 @@
   async function boot() {
     const source = parsePageSource();
     if (!source) return;
+    const options = await sendMessage({ type: 'player-settings' }).catch(() => null);
+    if (!options?.ok || options.original) return;
     if (!Hls.isSupported()) {
       console.warn('浏览器不支持当前 HLS 播放方式，已保留原播放器。');
       return;
@@ -452,7 +475,7 @@
 
     let response;
     try {
-      response = await sendMessage({ type: 'resolve', ...source });
+      response = await sendMessage({ type: 'resolve', mobile: mobile(), ...source });
     } catch (error) {
       console.warn(`预取没有启动：${error?.message || '扩展后台没有响应'}。已保留原播放器。`);
       return;
@@ -472,7 +495,7 @@
     state.clientPlaylist = response.playlist;
     mount(container);
     window.addEventListener('pagehide', onPageHide, { once: true });
-    try { setupHls(); } catch (error) { showFatal(error.message); return; }
+    try { setupHls(response); } catch (error) { showFatal(error.message); return; }
     window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
     startPolling();
   }

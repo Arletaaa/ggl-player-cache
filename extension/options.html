@@ -18,7 +18,11 @@
 <label>缓存清理<select name="limitGB">
 <option value="-1">每集清理</option><option value="0">手动清理</option><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option>
 </select></label>
+<label>省流模式<select name="saver"><option value="0">移动设备自动开启</option><option value="1">始终开启</option><option value="2">关闭</option></select></label>
+<label>播放进度<select name="resume"><option value="1">本次浏览器会话内记忆</option><option value="0">不记忆</option></select></label>
+<label>播放器<select name="original"><option value="0">缓存播放</option><option value="1">网站原播放器</option></select></label>
 </fieldset>
+<p>省流模式最多 2 路，预取目标 30 秒。切换播放器后请刷新页面。原播放器不使用扩展缓存。</p>
 <p>每集清理会在切集或关闭最后一个播放页时删除该集缓存。按容量清理时，优先删除最久未看的剧集。</p>
 <button id="save" disabled>保存设置</button>
 </form>

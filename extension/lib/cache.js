@@ -83,11 +83,18 @@ export async function segmentSizes(streamId) {
   const db = await openDb();
   const store = db.transaction('segments', 'readonly').objectStore('segments');
   const range = IDBKeyRange.bound(`${streamId}:`, `${streamId}:\uffff`);
-  const rows = await requestResult(store.getAll(range));
+  // Avoid retaining an entire episode of binary payloads when restoring a session.
   const sizes = new Map();
-  for (const row of rows) {
-    if (row && Number.isInteger(row.index) && row.size > 0) sizes.set(row.index, row.size);
-  }
+  const done = transactionDone(store.transaction);
+  const request = store.openCursor(range);
+  request.onsuccess = () => {
+    const cursor = request.result;
+    if (!cursor) return;
+    const { index, size } = cursor.value;
+    if (Number.isInteger(index) && size > 0) sizes.set(index, size);
+    cursor.continue();
+  };
+  await done;
   return sizes;
 }
 

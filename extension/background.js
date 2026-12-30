@@ -7,16 +7,17 @@ import {
 } from './lib/playlist.js';
 import * as cache from './lib/cache.js';
 
-import { preferences, evictionOrder, releaseAction } from './lib/preferences.js';
+import { preferences, evictionOrder, releaseAction, playbackPlan, retryDelay, spaceLow, resumeTime, cleanupOnStart } from './lib/preferences.js';
 
 let settings;
-const initialized = chrome.storage.local.get('preferences').then(result => {
+const initialized = chrome.storage.local.get('preferences').then(async result => {
   settings = preferences(result.preferences);
+  // storage.session survives worker suspension, but clears on browser restart.
+  if (chrome.storage.session) await cleanupOnStart(chrome.storage.session, cache, settings).catch(console.warn);
 });
 
 const CONFIG = Object.freeze({
   allowedRoot: 'girigirilove.com',
-  minAheadSegments: 4,
   maxRetries: 3,
   playlistTimeoutMs: 20_000,
   segmentTimeoutMs: 60_000,
@@ -164,6 +165,12 @@ class StreamSession {
     this.active = new Map();
     this.waiters = new Map();
     this.viewers = new Set();
+    this.clients = new Map();
+    this.ceiling = 8;
+    this.successes = 0;
+    this.cooldown = 0;
+    this.lowSpace = false;
+    meta.ephemeral = settings.limitGB === -1;
     this.pumpTimer = null;
     this.closed = false;
 
@@ -182,13 +189,19 @@ class StreamSession {
     cache.putMeta(this.meta).catch(() => {});
   }
 
+  plan() {
+    return playbackPlan(settings, [...this.clients.values()], this.ceiling);
+  }
+
   desiredWindow() {
+    const { seconds: target } = this.plan();
+    if (!target || this.lowSpace) return [];
     const out = [];
     let seconds = 0;
     let index = Math.min(Math.max(this.playheadIndex, 0), this.segments.length - 1);
     while (
       index < this.segments.length &&
-      (out.length < CONFIG.minAheadSegments || seconds < settings.prefetchSeconds)
+      seconds < target
     ) {
       out.push(index);
       seconds += this.segments[index].duration;
@@ -226,7 +239,11 @@ class StreamSession {
       this.pumpTimer = null;
     }
     const now = Date.now();
-    while (this.active.size < settings.workers) {
+    if (this.cooldown > now) {
+      this.pumpTimer = setTimeout(() => this.pump(), Math.min(60000, this.cooldown - now));
+      return;
+    }
+    while (this.active.size < this.plan().workers) {
       const index = this.pickNext(now);
       if (index === null) break;
       const segment = this.segments[index];
@@ -275,6 +292,9 @@ class StreamSession {
         signal: controller.signal,
       });
       if (!response.ok) {
+        if ([429, 503].includes(response.status)) {
+          this.cooldown = Math.max(this.cooldown, Date.now() + retryDelay(response.headers.get('Retry-After'), Date.now()));
+        }
         try {
           await response.body?.cancel();
         } catch {
@@ -297,7 +317,17 @@ class StreamSession {
       }
       if (this.closed || controller.signal.aborted) return;
       const totalMs = Math.max(1, Math.round(performance.now() - startedAt));
+      const estimate = await navigator.storage?.estimate?.().catch(() => null);
+      if (this.closed || controller.signal.aborted) return;
+      if (spaceLow(estimate, buffer.byteLength)) {
+        throw new DOMException('缓存空间不足', 'QuotaExceededError');
+      }
       await cache.putSegment(this.id, index, buffer);
+      this.lowSpace = false;
+      if (++this.successes >= 8 && Date.now() >= this.cooldown) {
+        this.ceiling = Math.min(settings.workers, this.ceiling + 1);
+        this.successes = 0;
+      }
       if (this.closed) return;
       segment.state = 'ready';
       segment.size = buffer.byteLength;
@@ -321,6 +351,13 @@ class StreamSession {
         return;
       }
       segment.error = errorMessage(error);
+      if (error.name === 'QuotaExceededError') {
+        this.lowSpace = true;
+        segment.state = 'error';
+        return;
+      }
+      this.ceiling = Math.max(1, Math.floor(this.plan().workers / 2));
+      this.successes = 0;
       if (segment.attempts >= CONFIG.maxRetries + 1) {
         segment.state = 'error';
       } else {
@@ -425,7 +462,7 @@ class StreamSession {
 
   status() {
     const now = Date.now();
-    const window = this.desiredWindow();
+
     let playheadTime = 0;
     for (let i = 0; i < this.playheadIndex; i += 1) playheadTime += this.segments[i].duration;
     let bufferedAheadSeconds = 0;
@@ -454,7 +491,8 @@ class StreamSession {
       playheadTime,
       bufferedAheadSeconds,
       prefetchSeconds: settings.prefetchSeconds,
-      workers: settings.workers,
+      workers: this.plan().workers,
+      lowSpace: this.lowSpace,
       speedMbps,
       avgSourceKbps,
       cacheBytes: this.cacheBytes,
@@ -608,6 +646,7 @@ function scheduleTrim() {
 }
 
 function releaseViewer(id, session, tabId) {
+  session?.clients.delete(tabId);
   const action = releaseAction(session?.viewers, tabId, settings);
   if (action === 'ignore') return;
   session.close();
@@ -621,6 +660,8 @@ async function handleMessage(message, sender = {}) {
   await initialized;
   const tabId = sender?.tab?.id;
   switch (message?.type) {
+    case 'player-settings':
+      return { ok: true, original: settings.original };
     case 'ping':
       return { ok: true };
     case 'resolve': {
@@ -630,15 +671,33 @@ async function handleMessage(message, sender = {}) {
           if (id !== result.stream.id) await releaseViewer(id, session, tabId);
         }
       }
-      if (result?.ok && Number.isInteger(tabId)) sessions.get(result.stream.id)?.viewers.add(tabId);
+      const session = sessions.get(result.stream.id);
+      if (session && Number.isInteger(tabId)) {
+        session.viewers.add(tabId);
+        session.clients.set(tabId, {paused:true, mobile:!!message.mobile});
+      }
+      const key = 'position:' + result.stream.id;
+      result.position = settings.resume && chrome.storage.session ? resumeTime((await chrome.storage.session.get(key))[key], result.stream.duration) : 0;
+      result.saving = settings.saver === 1 || (!settings.saver && message.mobile);
       return result;
     }
     case 'status': {
       const session = await getSession(message.id);
       if (!session) return { ok: false, code: 'STREAM_NOT_FOUND', error: '预取会话不存在。' };
       if (Number.isInteger(tabId)) session.viewers.add(tabId);
-      if (Number.isFinite(message.time)) session.notePosition(message.time);
-      return { ok: true };
+      const previous = session.clients.get(tabId);
+      const client = { paused: !!message.paused, mobile: !!message.mobile };
+      session.clients.set(tabId, client);
+      if ((!client.paused || session.clients.size === 1) && Number.isFinite(message.time)) session.notePosition(message.time);
+      if (previous?.paused !== client.paused || previous?.mobile !== client.mobile) session.pump();
+      if (settings.resume && chrome.storage.session && message.played && Number.isFinite(message.time)) {
+        const position = resumeTime(message.time, session.media.totalDuration);
+        if (session.position !== position) {
+          session.position = position;
+          await chrome.storage.session.set({ ['position:' + session.id]: position });
+        }
+      }
+      return { ok: true, lowSpace: session.lowSpace };
     }
     case 'segment': {
       const session = await getSession(message.id);
@@ -656,7 +715,17 @@ async function handleMessage(message, sender = {}) {
       const next = preferences(message.settings);
       await chrome.storage.local.set({ preferences: next });
       settings = next;
-      for (const session of sessions.values()) session.pump();
+      if (!settings.resume && chrome.storage.session) {
+        for (const session of sessions.values()) session.position = undefined;
+        const keys = Object.keys(await chrome.storage.session.get(null));
+        await chrome.storage.session.remove(keys.filter(key => key.startsWith('position:')));
+      }
+      for (const session of sessions.values()) {
+        session.meta.ephemeral = settings.limitGB === -1;
+        await cache.putMeta(session.meta);
+        session.ceiling = 8;
+        session.pump();
+      }
       await scheduleTrim();
       return { ok: true };
     }
@@ -706,6 +775,10 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   for (const [id, session] of sessions) {
     releaseViewer(id, session, tabId)?.catch(console.warn);
   }
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  initialized.then(scheduleTrim).catch(console.warn);
 });
 
 chrome.runtime.onInstalled.addListener(() => {

@@ -6,5 +6,8 @@ button { position:absolute; top:12px; right:12px; display:grid; place-items:cent
   border:0; border-radius:6px; width:38px; height:38px; color:white; background:#000a;
   cursor:pointer; opacity:0; transition:opacity .15s; }
 :host(:hover) button, button:focus-visible { opacity:1; }
-@media(hover:none){button{opacity:1}}
+@media(hover:none), (pointer:coarse) {
+  button { opacity:1; width:44px; height:44px; touch-action:manipulation;
+    top:max(6px,env(safe-area-inset-top)); right:max(6px,env(safe-area-inset-right)); }
+}
 `;
