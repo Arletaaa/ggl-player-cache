@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "缓存放映室 · Buffer Room",
+  "version": "0.3.0",
+  "description": "在 girigirilove 播放页并发预取 HLS 分片到浏览器本地缓存，再用缓存播放，缓解源站抖动造成的卡顿。",
+  "minimum_chrome_version": "116",
+  "options_page": "options.html",
+  "permissions": ["unlimitedStorage", "storage"],
+  "host_permissions": ["https://*.girigirilove.com/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "缓存放映室 · Buffer Room",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://bg.girigirilove.com/*"],
+      "js": ["vendor/hls.min.js", "content-style.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

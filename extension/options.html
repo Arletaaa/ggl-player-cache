@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>缓存管理与设置 · 缓存放映室</title>
+<link rel="stylesheet" href="options.css">
+<main>
+<header><img src="icons/icon48.png" alt="">缓存放映室 <small>BUFFER ROOM</small></header>
+<h1>缓存管理与设置</h1>
+<form id="prefs">
+<fieldset disabled>
+<label>同时下载<select name="workers">
+<option value="1">1 路</option><option value="2">2 路</option><option value="4">4 路</option><option value="6">6 路</option><option value="8">8 路</option>
+</select></label>
+<label>提前缓存<select name="prefetchSeconds">
+<option value="30">30 秒</option><option value="60">1 分钟</option><option value="150">2 分 30 秒</option><option value="300">5 分钟</option><option value="600">10 分钟</option>
+</select></label>
+<label>自动清理目标<select name="limitGB">
+<option value="0">不自动清理</option><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option>
+</select></label>
+</fieldset>
+<p>保存后，新下载会按设置执行。超过容量目标时，先删除最久未看的剧集。使用中的剧集会保留，可能暂时超出目标。</p>
+<button id="save" disabled>保存设置</button>
+</form>
+<p id="notice" role="status"></p>
+<section>
+<div class="row"><h2>本机缓存</h2><button id="refresh">刷新</button></div>
+<strong id="total">正在读取…</strong>
+<meter min="0" max="1" value="0" hidden aria-label="缓存占用"></meter>
+<div id="list"></div>
+</section>
+</main>
+<script src="options.js"></script>
+</html>

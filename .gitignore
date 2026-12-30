@@ -1,0 +1,15 @@
+node_modules/
+.npm-cache/
+cache/
+diag/
+*.log
+
+dist/
+docs/screenshots/
+.env
+.env.*
+*.pem
+*.crx
+*.ts
+*.m4s
+*.mp4

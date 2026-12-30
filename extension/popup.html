@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>缓存放映室</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="pop">
+    <header class="bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div class="brand-copy">
+          <strong>缓存放映室</strong>
+          <small>BUFFER ROOM · EXTENSION</small>
+        </div>
+      </div>
+      <span class="local"><i aria-hidden="true"></i>仅本机</span>
+    </header>
+
+    <main class="ticket" id="ticket" data-state="idle">
+      <div class="ticket-top">
+        <span class="eyebrow" id="eyebrow">NOW IN BUFFER</span>
+        <span class="stamp" id="stamp">IDLE</span>
+      </div>
+      <h1 id="streamTitle">等待播放页开始预取</h1>
+      <div class="metric-row">
+        <div class="metric" id="ahead">00:00</div>
+        <div class="metric-side">
+          <span>可连续播放</span>
+          <small id="target">目标 02:30</small>
+          <small id="position">播放位置 00:00</small>
+        </div>
+      </div>
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+      <div class="scale"><span>00:00</span><span id="scaleEnd">--:--</span></div>
+      <p class="hint" id="hint">打开任意 bg.girigirilove.com 播放页，预取会自动开始。</p>
+    </main>
+
+    <section class="stats" aria-label="缓存统计">
+      <div>
+        <span>已缓存</span>
+        <strong id="cacheMb">0.0 MB</strong>
+        <small id="cacheSub">0 段</small>
+      </div>
+      <div>
+        <span>下载速度</span>
+        <strong id="speed">0.0 Mbps</strong>
+        <small>最近 6 秒</small>
+      </div>
+      <div>
+        <span>缓存进度</span>
+        <strong id="ready">—</strong>
+        <small id="readySub">等待开始</small>
+      </div>
+    </section>
+    <p class="more" id="more" hidden></p>
+
+    <button class="clear" id="clearBtn" disabled type="button">清空本机缓存</button>
+    <p class="message" id="message" role="status" aria-live="polite"></p>
+
+    <footer class="foot">
+      <span id="version"></span>
+      <button id="options" type="button">缓存管理与设置 ↗</button>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
