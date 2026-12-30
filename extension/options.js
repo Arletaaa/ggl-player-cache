@@ -29,8 +29,8 @@ async function refresh(reset = false) {
   }
   current = settings;
   const total = rows.reduce((sum, row) => sum + row.bytes, 0);
-  const limit = settings.limitGB * 2 ** 30;
-  $('total').textContent = [size(total), limit ? '目标 ' + size(limit) : '自动清理已关闭', rows.length + ' 集'].join(' · ');
+  const limit = Math.max(0, settings.limitGB) * 2 ** 30;
+  $('total').textContent = [size(total), limit ? '目标 ' + size(limit) : settings.limitGB === -1 ? '每集清理' : '手动清理', rows.length + ' 集'].join(' · ');
   meter.hidden = !limit;
   meter.max = limit || 1;
   meter.value = Math.min(limit, total);
@@ -48,7 +48,7 @@ async function refresh(reset = false) {
     remove.textContent = row.active ? '使用中' : '删除';
     remove.disabled = row.active;
     remove.onclick = () => run(async () => {
-      if (!confirm('删除本机缓存「' + row.title + '」？')) return;
+      if (!confirm('删除缓存「' + row.title + '」？')) return;
       await request({ type: 'delete-stream', id: row.id });
       await refresh();
       $('notice').textContent = '已删除该集缓存。';
@@ -62,7 +62,7 @@ form.onsubmit = event => {
   event.preventDefault();
   run(async () => {
     const settings = Object.fromEntries([...new FormData(form)].map(([key,value]) => [key, Number(value)]));
-    if (settings.limitGB && settings.limitGB !== current.limitGB &&
+    if (settings.limitGB > 0 && settings.limitGB !== current.limitGB &&
         !confirm('保存后会自动删除超出目标的旧缓存。确认开启此容量目标？')) return;
     $('save').disabled = true;
     try {

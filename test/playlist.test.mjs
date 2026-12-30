@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePlaylist, pickVariant, rewriteMediaPlaylist } from '../src/playlist.mjs';
+import { parsePlaylist, pickVariant, buildClientPlaylist } from '../extension/lib/playlist.js';
 
 const MEDIA = `#EXTM3U
 #EXT-X-VERSION:3
@@ -24,15 +24,15 @@ test('parsePlaylist reads media segments relative to the playlist URL', () => {
   assert.equal(parsed.segments[0].url, 'https://cdn.example/a/b/seg-a.ts?token=1');
   assert.equal(parsed.segments[1].url, 'https://cdn.example/a/b/sub/seg-b.ts');
   assert.equal(parsed.segments[0].ext, 'ts');
-  assert.equal(parsed.targetDuration, 6);
+  assert.match(buildClientPlaylist(parsed.rawText, parsed.segments), /#EXT-X-TARGETDURATION:6/);
 });
 
-test('rewriteMediaPlaylist points every segment at the local proxy', () => {
+test('buildClientPlaylist points every segment at the extension loader', () => {
   const parsed = parsePlaylist(MEDIA, 'https://cdn.example/a/b/playlist.m3u8');
-  const local = rewriteMediaPlaylist(parsed.rawText, 'session_1', parsed.segments);
+  const local = buildClientPlaylist(parsed.rawText, parsed.segments);
   assert.match(local, /#EXT-X-ENDLIST/);
-  assert.match(local, /\/hls\/session_1\/seg\/0\.ts/);
-  assert.match(local, /\/hls\/session_1\/seg\/2\.ts/);
+  assert.match(local, /buffer\.local\/seg\/0\.ts/);
+  assert.match(local, /buffer\.local\/seg\/2\.ts/);
   assert.doesNotMatch(local, /cdn\.example/);
   assert.equal(local.split('\n').filter((line) => line && !line.startsWith('#')).length, 3);
 });

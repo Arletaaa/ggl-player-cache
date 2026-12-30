@@ -1,18 +1,16 @@
 {
   "name": "gglove-buffer-room",
-  "version": "1.0.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "本地 HLS 预取缓存与放映页，用于缓解 girigirilove 播放卡顿。",
+  "description": "缓存放映室浏览器扩展",
   "scripts": {
-    "start": "node src/server.mjs",
-    "dev": "node --watch src/server.mjs",
     "test": "node --test --test-isolation=none test/*.test.mjs",
     "package:extension": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-extension.ps1",
     "postinstall": "node scripts/sync-vendor.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "dependencies": {
     "hls.js": "1.7.5"

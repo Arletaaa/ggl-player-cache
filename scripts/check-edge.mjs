@@ -30,26 +30,26 @@ try{
  const tab=tabs.find(t=>t.type==='page');
  await call(tab.webSocketDebuggerUrl,'Page.navigate',{url:worker.url.replace('background.js','popup.html')});
  await delay(1400);
- const result=await call(tab.webSocketDebuggerUrl,'Runtime.evaluate',{expression:'(async()=>[document.body.innerText,document.querySelector("#clearBtn").disabled,await chrome.runtime.sendMessage({type:"summary"})])()',awaitPromise:true,returnByValue:true});
+ const result=await call(tab.webSocketDebuggerUrl,'Runtime.evaluate',{expression:'(async()=>[document.body.innerText,document.querySelector("#clear").disabled,await chrome.runtime.sendMessage({type:"summary"})])()',awaitPromise:true,returnByValue:true});
  console.log(JSON.stringify(result));
  const [body, disabled, summary] = result.result.value || [];
- if (!summary?.ok || !disabled || !body.includes('待机')) throw Error('Popup failed');
+ if (!summary?.ok || !disabled || !body.includes('暂无播放')) throw Error('Popup failed');
  // Simulate two streams in the isolated popup only. Keep the real worker untouched.
  const simulation = await call(tab.webSocketDebuggerUrl, 'Runtime.evaluate', {
    expression: `(async () => {
      const stream = { title:'测试视频', segmentCount:2, readySegments:1,
        duration:300, prefetchSeconds:150, bufferedAheadSeconds:160,
        segments:[{st:'ready'},{st:'downloading'}] };
-     chrome.runtime.sendMessage = (_, reply) => reply({ok:true,active:[
+     chrome.runtime.sendMessage = async () => ({ok:true,active:[
        {...stream,title:'其他视频'}, {...stream,current:true}
      ]});
      await new Promise(resolve=>setTimeout(resolve,1800));
      const read = id => document.getElementById(id).textContent;
-     return [read('streamTitle'),read('ready'),read('stamp'),read('ahead')];
+     return [read('title'),read('percent'),read('ahead')];
    })()`,
    awaitPromise:true, returnByValue:true
  });
  console.log(simulation.result.value);
- if (simulation.result.value?.join() !== '测试视频,50%,可播放,02:40') throw Error('Session selection failed');
+ if (simulation.result.value?.join() !== '测试视频,50%,02:40') throw Error('Session selection failed');
 }finally{await call(version.webSocketDebuggerUrl,'Browser.close').catch(()=>edge.kill());edge.unref()}
 

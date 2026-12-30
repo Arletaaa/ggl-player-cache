@@ -7,7 +7,7 @@ import {
 } from './lib/playlist.js';
 import * as cache from './lib/cache.js';
 
-import { preferences, evictionOrder } from './lib/preferences.js';
+import { preferences, evictionOrder, releaseAction } from './lib/preferences.js';
 
 let settings;
 const initialized = chrome.storage.local.get('preferences').then(result => {
@@ -309,7 +309,7 @@ class StreamSession {
       this.downloadedDuration += segment.duration;
       this.meta.cacheBytes = this.cacheBytes;
       await cache.putMeta(this.meta).catch(() => {});
-      if (settings.limitGB && Date.now() - lastTrim > 15000) scheduleTrim();
+      if (settings.limitGB > 0 && Date.now() - lastTrim > 15000) scheduleTrim();
       this.recent.push({ index, bytes: buffer.byteLength, endedAt: Date.now(), totalMs });
       if (this.recent.length > 80) this.recent.splice(0, this.recent.length - 80);
     } catch (error) {
@@ -464,13 +464,6 @@ class StreamSession {
       active,
       completed: counts.ready === this.segments.length,
       failed: counts.error > 0,
-      segments: this.segments.map((segment) => ({
-        i: segment.index,
-        d: Number(segment.duration.toFixed(3)),
-        st: segment.state,
-        size: segment.size,
-        error: segment.state === 'error' ? segment.error : undefined,
-      })),
     };
   }
 
@@ -601,7 +594,7 @@ async function library() {
 let lastTrim = 0;
 let maintenance = Promise.resolve();
 function scheduleTrim() {
-  if (!settings.limitGB) return Promise.resolve();
+  if (settings.limitGB <= 0) return Promise.resolve();
   lastTrim = Date.now();
   const task = maintenance.then(async () => {
     const limit = settings.limitGB;
@@ -615,9 +608,11 @@ function scheduleTrim() {
 }
 
 function releaseViewer(id, session, tabId) {
-  if (!session?.viewers.delete(tabId) || session.viewers.size) return;
+  const action = releaseAction(session?.viewers, tabId, settings);
+  if (action === 'ignore') return;
   session.close();
   sessions.delete(id);
+  if (action === 'delete') return cache.deleteStream(id);
   session.meta.lastUsed = Date.now();
   return cache.putMeta(session.meta).then(scheduleTrim);
 }
@@ -630,6 +625,11 @@ async function handleMessage(message, sender = {}) {
       return { ok: true };
     case 'resolve': {
       const result = await resolveStream(message);
+      if (Number.isInteger(tabId)) {
+        for (const [id, session] of sessions) {
+          if (id !== result.stream.id) await releaseViewer(id, session, tabId);
+        }
+      }
       if (result?.ok && Number.isInteger(tabId)) sessions.get(result.stream.id)?.viewers.add(tabId);
       return result;
     }
@@ -638,7 +638,7 @@ async function handleMessage(message, sender = {}) {
       if (!session) return { ok: false, code: 'STREAM_NOT_FOUND', error: '预取会话不存在。' };
       if (Number.isInteger(tabId)) session.viewers.add(tabId);
       if (Number.isFinite(message.time)) session.notePosition(message.time);
-      return { ok: true, stream: session.status() };
+      return { ok: true };
     }
     case 'segment': {
       const session = await getSession(message.id);
@@ -682,18 +682,7 @@ async function handleMessage(message, sender = {}) {
       } catch {
         cachedBytes = 0;
       }
-      try {
-        const estimate = await navigator.storage.estimate();
-        return {
-          ok: true,
-          active,
-          cachedBytes,
-          usage: estimate.usage || 0,
-          quota: estimate.quota || 0,
-        };
-      } catch {
-        return { ok: true, active, cachedBytes, usage: 0, quota: 0 };
-      }
+      return { ok: true, active, cachedBytes };
     }
     default:
       return { ok: false, code: 'UNKNOWN_MESSAGE', error: '未知的扩展消息。' };
