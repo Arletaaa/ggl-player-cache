@@ -1,38 +1,69 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>缓存管理与设置 · GGL 播放缓存</title>
-<link rel="stylesheet" href="options.css">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设置 · GGL 播放缓存</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
 <main>
-<header><img src="icons/icon48.png" alt="">GGL 播放缓存</header>
-<h1>缓存管理与设置</h1>
-<form id="prefs">
-<fieldset disabled>
-<label>同时下载<select name="workers">
-<option value="1">1 路</option><option value="2">2 路</option><option value="4">4 路</option><option value="6">6 路</option><option value="8">8 路</option>
-</select></label>
-<label>提前缓存<select name="prefetchSeconds">
-<option value="30">30 秒</option><option value="60">1 分钟</option><option value="150">2 分 30 秒</option><option value="300">5 分钟</option><option value="600">10 分钟</option>
-</select></label>
-<label>缓存清理<select name="limitGB">
-<option value="-1">每集清理</option><option value="0">手动清理</option><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option>
-</select></label>
-<label>省流模式<select name="saver"><option value="0">移动设备自动开启</option><option value="1">始终开启</option><option value="2">关闭</option></select></label>
-<label>播放进度<select name="resume"><option value="1">本次浏览器会话内记忆</option><option value="0">不记忆</option></select></label>
-<label>播放器<select name="original"><option value="0">缓存播放</option><option value="1">网站原播放器</option></select></label>
-</fieldset>
-<p>省流模式最多 2 路，预取目标 30 秒。切换播放器后请刷新页面。原播放器不使用扩展缓存。</p>
-<p>每集清理会在切集或关闭最后一个播放页时删除该集缓存。按容量清理时，优先删除最久未看的剧集。</p>
-<button id="save" disabled>保存设置</button>
-</form>
-<p id="notice" role="status"></p>
-<section>
-<div class="row"><h2>缓存列表</h2><button id="refresh">刷新</button></div>
-<strong id="total">正在读取…</strong>
-<meter min="0" max="1" value="0" hidden aria-label="缓存占用"></meter>
-<div id="list"></div>
-</section>
+  <header><img src="icons/icon48.png" width="36" height="36" alt=""><h1>GGL 播放缓存</h1></header>
+  <form id="prefs">
+    <fieldset disabled>
+      <legend>播放</legend>
+      <div class="panel">
+        <label>播放器
+          <select name="original">
+            <option value="0">缓存播放</option><option value="1">网站原播放器</option>
+          </select>
+        </label>
+        <label>记住进度
+          <select name="resume">
+            <option value="1">直到关闭浏览器</option><option value="0">关闭</option>
+          </select>
+        </label>
+      </div>
+      <h2>缓存</h2>
+      <div class="panel">
+        <div class="setting">
+          <span id="saverLabel">省流模式</span>
+          <div class="choices" role="radiogroup" aria-labelledby="saverLabel" aria-describedby="saverHint">
+            <label><input type="radio" name="saver" value="0"><span>自动</span></label>
+            <label><input type="radio" name="saver" value="1"><span>开启</span></label>
+            <label><input type="radio" name="saver" value="2"><span>关闭</span></label>
+          </div>
+          <small id="saverHint">移动端默认开启。开启后最多同时下载 2 路，提前缓存 30 秒。</small>
+        </div>
+        <label>同时下载
+          <select name="workers">
+            <option value="1">1 路</option><option value="2">2 路</option><option value="4">4 路</option><option value="6">6 路</option><option value="8">8 路</option>
+          </select>
+        </label>
+        <label>提前缓存
+          <select name="prefetchSeconds">
+            <option value="30">30 秒</option><option value="60">1 分钟</option><option value="150">2 分 30 秒</option><option value="300">5 分钟</option><option value="600">10 分钟</option>
+          </select>
+        </label>
+        <label>清理方式
+          <select name="limitGB">
+            <option value="-1">每集清理</option><option value="0">手动清理</option>
+            <optgroup label="按容量清理">
+              <option value="1">超过 1 GB</option><option value="2">超过 2 GB</option><option value="5">超过 5 GB</option><option value="10">超过 10 GB</option><option value="20">超过 20 GB</option>
+            </optgroup>
+          </select>
+          <small id="cleanupHint"></small>
+        </label>
+      </div>
+    </fieldset>
+    <div class="row actions"><span id="notice" role="status"></span><button id="save" disabled>保存设置</button></div>
+  </form>
+  <section>
+    <div class="row"><h2>已缓存</h2><span id="total">读取中…</span><button id="refresh">刷新</button></div>
+    <meter min="0" max="1" value="0" hidden aria-label="缓存占用"></meter>
+    <div id="list"></div>
+  </section>
 </main>
 <script src="options.js"></script>
+</body>
 </html>

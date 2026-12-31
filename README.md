@@ -6,7 +6,7 @@
 
 ### 方法一：直接拖入 ZIP（最简单）
 
-1. 准备好插件安装包，例如 `ggl-player-cache-v0.6.0.zip`。**不用解压**。如果你下载的是 GitHub 首页 **Code → Download ZIP** 得到的源码包，请直接看方法二。
+1. 准备好插件安装包，例如 `ggl-player-cache-v0.6.1.zip`。**不用解压**。如果你下载的是 GitHub 首页 **Code → Download ZIP** 得到的源码包，请直接看方法二。
 2. 在地址栏输入 `chrome://extensions/`（Chrome）或 `edge://extensions/`（Edge），按回车，打开**开发者模式**。
 3. 从电脑的下载文件夹里，把 ZIP 文件拖到扩展管理页面中间，松开鼠标。如有提示，按提示确认。
 4. 页面出现「GGL 播放缓存」并且开关已打开，就装好了。刷新视频播放页即可使用。
@@ -21,7 +21,7 @@
 
    | 下载的 ZIP | 解压后选哪个文件夹 |
    | --- | --- |
-   | 插件安装包 `ggl-player-cache-v0.6.0.zip` | 解压后直接能看到 `manifest.json` 的文件夹 |
+   | 插件安装包 `ggl-player-cache-v0.6.1.zip` | 解压后直接能看到 `manifest.json` 的文件夹 |
    | [GitHub 仓库](https://github.com/Arletaaa/ggl-player-cache) 首页 **Code → Download ZIP** 下载的源码包 | 打开 `ggl-player-cache-main`，选择里面的 `extension` 文件夹 |
 
 4. 点击**选择文件夹**，刷新视频播放页。

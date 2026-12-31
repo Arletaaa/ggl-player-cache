@@ -1,6 +1,6 @@
 {
   "name": "ggl-player-cache",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "description": "为 GirigiriLove 提供视频预缓存，减少播放卡顿，支持自动清理和播放进度记忆。",

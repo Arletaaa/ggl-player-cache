@@ -2,6 +2,30 @@ const $ = id => document.getElementById(id);
 const form = $('prefs');
 const meter = document.querySelector('meter');
 let current;
+let saving = false;
+
+function values() {
+  return Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, Number(value)]));
+}
+
+function updateForm() {
+  if (!current) return;
+  const next = values();
+  $('save').disabled = saving || !Object.keys(current).some(key => next[key] !== current[key]);
+  $('cleanupHint').textContent = next.limitGB === -1
+    ? '切集或关闭最后一个播放页时清理。'
+    : next.limitGB === 0 ? '保留缓存，直到手动删除。' : '优先清理最久未看的剧集，保留播放中的剧集。';
+  $('saverHint').textContent = [
+    '移动端默认开启。开启后最多同时下载 2 路，提前缓存 30 秒。',
+    '最多同时下载 2 路，提前缓存 30 秒。',
+    '按下方设置下载和缓存。',
+  ][next.saver];
+}
+
+form.addEventListener('change', () => {
+  updateForm();
+  $('notice').textContent = values().original !== current.original ? '保存后请刷新播放页' : '';
+});
 const size = bytes => bytes >= 2 ** 30 ? (bytes / 2 ** 30).toFixed(2) + ' GB'
   : bytes ? Math.max(0.1, bytes / 2 ** 20).toFixed(1) + ' MB' : '0 B';
 
@@ -25,17 +49,16 @@ async function refresh(reset = false) {
   if (!current || reset) {
     for (const [key, value] of Object.entries(settings)) form.elements[key].value = value;
     form.querySelector('fieldset').disabled = false;
-    $('save').disabled = false;
   }
   current = settings;
+  updateForm();
   const total = rows.reduce((sum, row) => sum + row.bytes, 0);
   const limit = Math.max(0, settings.limitGB) * 2 ** 30;
-  $('total').textContent = [size(total), limit ? '目标 ' + size(limit) : settings.limitGB === -1 ? '每集清理' : '手动清理', rows.length + ' 集'].join(' · ');
+  $('total').textContent = rows.length ? rows.length + ' 集 · ' + size(total) + (limit ? ' / ' + size(limit) : '') : '暂无缓存';
   meter.hidden = !limit;
   meter.max = limit || 1;
   meter.value = Math.min(limit, total);
   $('list').replaceChildren();
-  if (!rows.length) $('list').textContent = '暂无缓存。打开支持的播放页后，剧集会显示在这里。';
   for (const row of rows) {
     const item = document.createElement('div');
     item.className = 'row';
@@ -61,16 +84,21 @@ async function refresh(reset = false) {
 form.onsubmit = event => {
   event.preventDefault();
   run(async () => {
-    const settings = Object.fromEntries([...new FormData(form)].map(([key,value]) => [key, Number(value)]));
+    const settings = values();
+    const switched = settings.original !== current.original;
     if (settings.limitGB > 0 && settings.limitGB !== current.limitGB &&
-        !confirm('保存后会自动删除超出目标的旧缓存。确认开启此容量目标？')) return;
+        !confirm('超出容量的旧缓存会被删除，确认保存？')) return;
+    saving = true;
+    form.querySelector('fieldset').disabled = true;
     $('save').disabled = true;
     try {
       await request({ type: 'save-settings', settings });
       await refresh(true);
-      $('notice').textContent = '设置已保存。';
+      $('notice').textContent = switched ? '已保存，请刷新播放页' : '已保存';
     } finally {
-      $('save').disabled = false;
+      saving = false;
+      form.querySelector('fieldset').disabled = false;
+      updateForm();
     }
   });
 };
