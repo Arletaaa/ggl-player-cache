@@ -1,4 +1,4 @@
-globalThis.__BUFFER_ROOM_CSS = String.raw`
+globalThis.__GGL_PLAYER_CACHE_CSS = String.raw`
 :host { all:initial; display:block; position:absolute; inset:0; z-index:30; background:#000; }
 :host(:popover-open) { position:fixed; inset:0; margin:0; padding:0; border:0; width:100vw; height:100dvh; }
 video { display:block; width:100%; height:100%; object-fit:contain; }

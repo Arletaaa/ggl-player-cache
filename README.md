@@ -1,13 +1,13 @@
-# 缓存放映室
+# <img src="extension/icons/icon48.png" width="36" alt=""> GGL 播放缓存
 
-Chrome / Edge 扩展，适用于 `bg.girigirilove.com` 的公开、未加密 HLS-TS 点播。播放时提前缓存后续分片，默认切集清理。
+适用于 GirigiriLove 的 Chrome / Edge 扩展，支持 `bg.girigirilove.com` 的公开、未加密 HLS-TS 点播。播放时提前缓存后续分片，默认切集清理。
 
 ## 安装
 
-1. 在仓库首页选择 **Code → Download ZIP**，解压到固定目录。
+1. 在 [GitHub 仓库](https://github.com/Arletaaa/ggl-player-cache) 首页选择 **Code → Download ZIP**，解压到固定目录。
 2. 打开 `chrome://extensions/` 或 `edge://extensions/`，开启**开发者模式**。
-3. 点击**加载已解压的扩展程序**，选择项目中的 `extension` 文件夹。如果下载的是单独打包的扩展 ZIP，解压后直接选择含 `manifest.json` 的目录。
-4. 刷新播放页。在工具栏的扩展菜单中固定「缓存放映室」，方便查看进度。
+3. 点击**加载已解压的扩展程序**，选择项目中的 `extension` 文件夹。如果下载的是单独打包的扩展 ZIP（如 `ggl-player-cache-v0.6.0.zip`），解压后直接选择含 `manifest.json` 的目录。
+4. 刷新播放页。在工具栏的扩展菜单中固定「GGL 播放缓存」，方便查看进度。
 
 更新时将新文件放回原目录，在扩展管理页点**重新加载**，再刷新播放页。
 

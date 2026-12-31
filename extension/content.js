@@ -4,12 +4,12 @@
   const mobile = () => !!(navigator.userAgentData?.mobile || navigator.connection?.saveData ||
     navigator.connection?.type === 'cellular' || matchMedia('(pointer: coarse) and (hover: none)').matches);
   const Hls = globalThis.Hls;
-  const CSS = globalThis.__BUFFER_ROOM_CSS || '';
+  const CSS = globalThis.__GGL_PLAYER_CACHE_CSS || '';
   const LOCAL_PLAYLIST_URL = 'https://buffer.local/playlist.m3u8';
-  const FALLBACK_KEY = 'buffer-room-fallback-url';
+  const FALLBACK_KEY = 'ggl-player-cache-fallback-url';
 
   if (!Hls || !CSS) {
-    console.warn('[缓存放映室] hls.js 或样式没有加载，跳过本次接管。');
+    console.warn('[GGL 播放缓存] hls.js 或样式没有加载，跳过本次接管。');
     return;
   }
 
@@ -229,8 +229,8 @@
     return bytes.buffer;
   }
 
-  function createBufferRoomLoader() {
-    return class BufferRoomLoader {
+  function createGglPlayerCacheLoader() {
+    return class GglPlayerCacheLoader {
       constructor() {
         this.context = null;
         this.stats = makeLoaderStats();
@@ -324,7 +324,7 @@
   }
 
   function setupHls({ saving, position }) {
-    const Loader = createBufferRoomLoader();
+    const Loader = createGglPlayerCacheLoader();
     const hls = new Hls({
       loader: Loader,
       enableWorker: false,

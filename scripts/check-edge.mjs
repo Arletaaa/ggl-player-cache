@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-const dir=mkdtempSync(join(tmpdir(),'br-edge-'));
+const dir=mkdtempSync(join(tmpdir(),'ggl-edge-'));
 const ext=resolve('extension');
 const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+dir,'--load-extension='+ext,'about:blank'],{windowsHide:true,stdio:'ignore'});
 let port;

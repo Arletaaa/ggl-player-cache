@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "缓存放映室 · Buffer Room",
-  "version": "0.5.0",
-  "description": "在 girigirilove 播放页并发预取 HLS 分片到浏览器本地缓存，再用缓存播放，缓解源站抖动造成的卡顿。",
+  "name": "GGL 播放缓存",
+  "version": "0.6.0",
+  "description": "为 GirigiriLove 提供视频预缓存，减少播放卡顿，支持自动清理和播放进度记忆。",
   "minimum_chrome_version": "116",
   "options_page": "options.html",
   "permissions": ["unlimitedStorage", "storage"],
@@ -13,7 +13,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "缓存放映室 · Buffer Room",
+    "default_title": "GGL 播放缓存",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

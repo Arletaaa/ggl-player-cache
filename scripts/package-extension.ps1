@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $root 'extension'
 $manifest = Get-Content (Join-Path $source 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $outputDir = Join-Path $root 'dist'
-$output = Join-Path $outputDir ("buffer-room-extension-v{0}.zip" -f $manifest.version)
+$output = Join-Path $outputDir ("ggl-player-cache-v{0}.zip" -f $manifest.version)
 
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 if (Test-Path -LiteralPath $output) {
