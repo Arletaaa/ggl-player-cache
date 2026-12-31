@@ -14,3 +14,4 @@ docs/screenshots/
 *.m4s
 *.mp4
 legacy-web/
+!releases/ggl-player-cache-android-v*.crx
